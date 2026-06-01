@@ -1,0 +1,13 @@
+{
+  "name": "forge-prototype",
+  "version": "0.1.0",
+  "description": "FORGE — multi-agent requirements-to-Gherkin test generation (prototype, 2 of 8 agents)",
+  "type": "module",
+  "scripts": {
+    "demo": "tsx src/run.ts",
+    "test": "tsx src/forge.test.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.0.0"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "conv_billing_dispute_001": {
+    "intent": "billing_dispute",
+    "confidence": 0.91,
+    "summary": "Customer was charged twice for the March invoice and wants one charge refunded.",
+    "actions": ["create_ticket", "flag_billing", "book_callback"]
+  },
+  "conv_new_lead_002": {
+    "intent": "new_lead",
+    "confidence": 0.88,
+    "summary": "Caller is a plumbing business interested in the voice agent plan, asked about pricing.",
+    "actions": ["create_lead", "send_pricing", "book_callback"]
+  },
+  "conv_cancellation_003": {
+    "intent": "cancellation_request",
+    "confidence": 0.84,
+    "summary": "Customer wants to cancel because they are switching providers next month.",
+    "actions": ["create_ticket", "flag_retention", "book_callback"]
+  }
+}

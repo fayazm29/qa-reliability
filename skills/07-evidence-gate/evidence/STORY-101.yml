@@ -6,6 +6,7 @@ criteria:
   - id: AC-1
     text: A claim over £500 needs manager approval
     tier: critical
+    examples: ["500.01", "501", "750"]       # QA sets these at refinement (the plan)
     evidence:
       - {kind: unit,     ref: "tests/unit/test_rules.py::test_over_limit_needs_approval"}
       - {kind: api,      ref: "tests/api/test_claims_api.py::test_over_limit_claim_needs_approval"}
@@ -13,12 +14,14 @@ criteria:
   - id: AC-2
     text: A claim of exactly £500 is approved automatically
     tier: high
+    examples: ["500"]
     evidence:
       - {kind: unit,     ref: "tests/unit/test_rules.py::test_exactly_limit_is_approved"}
       - {kind: e2e,      ref: "tests/e2e/test_claim_form.py::test_exactly_500_shows_approved"}
   - id: AC-3
     text: A zero or negative amount is rejected with 422
     tier: medium
+    examples: ["0", "-10"]
     evidence:
       - {kind: api,      ref: "tests/api/test_claims_api.py::test_non_positive_amount_rejected"}
       - {kind: karate,   ref: "claims.feature::zero amount is rejected"}

@@ -1,0 +1,20 @@
+# "Would the evidence catch the bug?" Each mutant deliberately breaks one rule in a copy of the service.
+# Good evidence goes red. If nothing goes red, the evidence for that criterion is decoration.
+- id: M1
+  ac: AC-1
+  describe: Approval limit quietly raised from £500 to £600
+  file: app.py
+  find: "amount > APPROVAL_LIMIT else"
+  replace: "amount > APPROVAL_LIMIT + 100 else"
+- id: M2
+  ac: AC-2
+  describe: Boundary moved, so exactly £500 now needs approval
+  file: app.py
+  find: "amount > APPROVAL_LIMIT else"
+  replace: "amount >= APPROVAL_LIMIT else"
+- id: M3
+  ac: AC-3
+  describe: A £0 claim is now accepted
+  file: app.py
+  find: "if amount <= 0:"
+  replace: "if amount < 0:"

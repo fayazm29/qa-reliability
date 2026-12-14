@@ -1,6 +1,6 @@
 name: evidence-signoff
 
-# QA writes `/evidence accept ...` or `/evidence reject ...`
+# QA writes `/evidence plan-ok` (early), then `/evidence accept ...` or `/evidence reject ...`
 #   - as a PR review comment (Files changed -> Review changes -> Comment): works on any PR
 #   - or as a normal PR comment: works once this workflow is on the default branch
 on:
@@ -27,6 +27,8 @@ jobs:
       REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: refs/pull/${{ github.event.pull_request.number || github.event.issue.number }}/head
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - name: Decide
@@ -39,6 +41,8 @@ jobs:
           export HEAD_SHA=$(gh api repos/$REPO/pulls/$PR --jq .head.sha)
           export PR_AUTHOR=$(gh api repos/$REPO/pulls/$PR --jq .user.login)
           export CARD="$(gh api repos/$REPO/issues/$PR/comments --paginate --jq '[.[] | select(.body | startswith("## Evidence card"))] | last | .body // ""')"
+          export PLAN_HASH=$(cat $(ls evidence/STORY-*.yml | grep -v weak) evidence/mutations.yml | sha256sum | cut -c1-10)
+          export PLAN_APPROVALS="$(gh api repos/$REPO/issues/$PR/comments --paginate --jq '[.[] | select(.body | contains("Evidence plan approved")) | .body] | join("\n")')"
           echo "HEAD_SHA=$HEAD_SHA" >> $GITHUB_ENV
           python sentinel/signoff.py
       - name: Apply sign-off status and record it
@@ -46,8 +50,9 @@ jobs:
         run: |
           STATE=$(jq -r .state signoff.json)
           [ "$STATE" = "ignore" ] && { jq -r .comment signoff.json | grep -q . && gh pr comment $PR --repo $REPO --body "$(jq -r .comment signoff.json)"; exit 0; }
-          gh api repos/$REPO/statuses/$HEAD_SHA -f state="$STATE" -f context=evidence-signoff -f description="$(jq -r .description signoff.json)"
+          gh api repos/$REPO/statuses/$HEAD_SHA -f state="$STATE" -f context="$(jq -r .context signoff.json)" -f description="$(jq -r .description signoff.json)"
           gh pr comment $PR --repo $REPO --body "$(jq -r .comment signoff.json)"
+          [ "$(jq -r .context signoff.json)" = "evidence-plan" ] && exit 0
           if [ "$STATE" = "failure" ]; then
             gh api repos/$REPO/issues/$PR/labels -f "labels[]=evidence: more needed" >/dev/null || true
           else

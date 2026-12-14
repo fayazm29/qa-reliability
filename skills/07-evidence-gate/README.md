@@ -45,6 +45,17 @@ WEAK=1 ./run_all.sh     # rushed PR -> MORE EVIDENCE NEEDED, exit 1
 - missing contract evidence (AC-4)
 - a screenshot from a laptop (AC-5)
 
+## QA can judge evidence without reading code
+The card translates every kind of evidence into what a tester already works with:
+- **What was actually tested:** every input and outcome recorded during the CI run (unit, API, Karate, contract, e2e) as a decision table. QA spots a missing boundary (£499.99?) without opening a test file.
+- **Would the evidence catch a bug?** `sentinel/mutate.py` breaks each rule in a copy of the service (`evidence/mutations.yml`) and re-runs the evidence. "Limit raised to £600: 2 tests go red." If nothing goes red, that criterion fails.
+- **Contract in plain English:** generated directly from the Pact file, with no AI guessing. It also states that a contract proves shape, not business rules.
+
+QA's job becomes choosing the right examples and risks; the machine proves the evidence is genuine.
+
+## Agree the plan early: `/evidence plan-ok`
+At refinement, QA and the dev agree the criteria, the **examples** (`examples:` in the manifest) and the bug checks (`mutations.yml`). The dev opens a draft PR with just the plan, and QA comments `/evidence plan-ok`. That sets **evidence-plan = success** for that exact plan (it's hashed). If the plan changes later, the status goes back to pending, and CODEOWNERS asks QA to review the change. `/evidence accept` is refused until the current plan is approved.
+
 ## QA sign-off: accept or reject (the human gate)
 QA writes a PR review comment (Files changed → Review changes → Comment):
 - `/evidence accept AC-1:ok AC-4:ok AC-5:ok` gives a result for every criterion the card sampled. This sets **evidence-signoff = success** on that commit and posts the sign-off record (who, when, commit, sample results). That comment is the audit trail.

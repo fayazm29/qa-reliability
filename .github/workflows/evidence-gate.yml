@@ -50,6 +50,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh pr comment ${{ github.event.pull_request.number }} --body-file reports/evidence-card.md --edit-last || gh pr comment ${{ github.event.pull_request.number }} --body-file reports/evidence-card.md
+      - name: Tell Jira
+        if: always()
+        env:
+          JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BRANCH: ${{ github.head_ref }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          EVENT: card
+        run: |
+          export MESSAGE="$(grep -m1 -oE 'EVIDENCE COMPLETE|MORE EVIDENCE NEEDED' reports/evidence-card.md || echo 'see PR') on commit ${{ github.event.pull_request.head.sha }}"
+          python sentinel/jira_notify.py
       - name: Keep the evidence (traces, pact, JUnit) with this run
         if: always()
         uses: actions/upload-artifact@v4

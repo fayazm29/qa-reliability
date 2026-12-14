@@ -1,0 +1,28 @@
+# WEAK=1 demo: what a rushed PR's evidence looks like. The gate should refuse it.
+story: STORY-101
+risk: high
+criteria:
+  - id: AC-1
+    text: A claim over £500 needs manager approval
+    tier: critical
+    evidence:
+      - {kind: unit, ref: "tests/unit/test_rules.py::test_over_limit_smoke"}        # runs, asserts nothing
+  - id: AC-2
+    text: A claim of exactly £500 is approved automatically
+    tier: high
+    evidence:
+      - {kind: unit, ref: "tests/unit/test_rules.py::test_exactly_limit_is_approved"}
+  - id: AC-3
+    text: A zero or negative amount is rejected with 422
+    tier: medium
+    evidence:
+      - {kind: api, ref: "tests/api/test_claims_api.py::test_negative_amount_todo"}  # skipped
+  - id: AC-4
+    text: The claim response keeps the shape the web app relies on
+    tier: high
+    evidence: []                                                                       # missing
+  - id: AC-5
+    text: A user can submit a claim from the form and see its status
+    tier: high
+    evidence:
+      - {kind: e2e, ref: "screenshot-from-my-laptop.png"}                               # not CI evidence

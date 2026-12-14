@@ -1,0 +1,35 @@
+# The dev's CLAIM: which proof covers each acceptance criterion.
+# Devs reference evidence; CI produces it. Nothing pasted by hand counts.
+story: STORY-101
+risk: high
+criteria:
+  - id: AC-1
+    text: A claim over £500 needs manager approval
+    tier: critical
+    evidence:
+      - {kind: unit,     ref: "tests/unit/test_rules.py::test_over_limit_needs_approval"}
+      - {kind: api,      ref: "tests/api/test_claims_api.py::test_over_limit_claim_needs_approval"}
+      - {kind: karate,   ref: "claims.feature::over 500 needs approval"}
+  - id: AC-2
+    text: A claim of exactly £500 is approved automatically
+    tier: high
+    evidence:
+      - {kind: unit,     ref: "tests/unit/test_rules.py::test_exactly_limit_is_approved"}
+      - {kind: e2e,      ref: "tests/e2e/test_claim_form.py::test_exactly_500_shows_approved"}
+  - id: AC-3
+    text: A zero or negative amount is rejected with 422
+    tier: medium
+    evidence:
+      - {kind: api,      ref: "tests/api/test_claims_api.py::test_non_positive_amount_rejected"}
+      - {kind: karate,   ref: "claims.feature::zero amount is rejected"}
+  - id: AC-4
+    text: The claim response keeps the shape the web app relies on
+    tier: high
+    evidence:
+      - {kind: contract, ref: "tests/contract/test_claims_pact.py::test_consumer_expects_claim_shape"}
+      - {kind: contract, ref: "tests/contract/test_claims_pact.py::test_provider_honours_pact"}
+  - id: AC-5
+    text: A user can submit a claim from the form and see its status
+    tier: high
+    evidence:
+      - {kind: e2e,      ref: "tests/e2e/test_claim_form.py::test_over_limit_shows_sent_for_approval"}

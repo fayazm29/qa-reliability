@@ -1,6 +1,6 @@
 # QA · AI Reliability Engineering — Portfolio
 
-Five QA problems an autonomous, multi-tenant AI revenue platform actually has —
+Five QA problems (plus the evidence gate that ties them together) an autonomous, multi-tenant AI revenue platform actually has —
 each with a working, runnable artifact. Built around the kind of brief a company
 like this hires for: a platform that handles Voice/SMS/Email/WhatsApp across many
 tenants, with an AI agent classifying every conversation, billed by usage.
@@ -15,6 +15,7 @@ Live showcase: **[fayazbuilds.com](https://fayazbuilds.com/)** · `web/index.htm
 | 04 | **Cypress → Playwright** | Migrate E2E only where it improves stability/CI | see `skills/04-e2e-migration/MIGRATION.md` |
 | 05 | **CI gates + test health** | Block bad code; make flake/coverage/feedback visible | `python skills/05-ci-quality-gates/test_health.py` |
 | 06 | **FORGE** (prototype) | Multi-agent requirements → Playwright/Cucumber BDD (2 of 8 agents) | `cd skills/06-forge && npm install && npx tsx src/run.ts` |
+| 07 | **Evidence Gate** | Devs prove, CI verifies, QA audits a risk-based sample instead of re-testing (unit, API, Karate, Pact, Playwright) | `cd skills/07-evidence-gate && ./run_all.sh` (and `WEAK=1`) |
 
 Plus `BUG_REPORT_STANDARD.md` — the manual-testing → permanent-regression handoff.
 

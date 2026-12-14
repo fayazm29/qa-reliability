@@ -1,0 +1,13 @@
+# Risk-based sampling: what QA re-checks instead of re-testing everything.
+# p = tier x evidence_factor x trust_factor, clamped to [floor, 1]. Draw is seeded by commit SHA:
+# reproducible for audit, unpredictable in advance.
+floor: 0.05
+tiers: {critical: 1.0, high: 0.5, medium: 0.2, low: 0.05}
+evidence_factor: {strong: 0.5, amber: 2.0}
+trust_factor: {clean_area: 0.5, normal: 1.0, recent_failure: 2.0}
+area_trust: normal
+recheck_depth:
+  low: watch the recorded trace or report
+  medium: re-run the test in a clean environment
+  high: re-run plus a 15-minute exploratory session on the criterion
+  critical: re-run plus a 15-minute exploratory session on the criterion

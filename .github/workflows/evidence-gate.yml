@@ -1,0 +1,45 @@
+name: evidence-gate
+
+on:
+  pull_request:
+    paths: ["skills/07-evidence-gate/**", ".github/workflows/evidence-gate.yml"]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: skills/07-evidence-gate
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "21"}
+      - name: Install
+        run: |
+          pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+          curl -sSL -o karate.jar https://github.com/karatelabs/karate/releases/download/v1.5.1/karate-1.5.1.jar
+      - name: Run suites and judge the evidence
+        env:
+          GITHUB_SHA: ${{ github.event.pull_request.head.sha }}
+        run: ./run_all.sh
+      - name: Post the evidence card on the PR
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr comment ${{ github.event.pull_request.number }} --body-file reports/evidence-card.md --edit-last || gh pr comment ${{ github.event.pull_request.number }} --body-file reports/evidence-card.md
+      - name: Keep the evidence (traces, pact, JUnit) with this run
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-${{ github.event.pull_request.head.sha }}
+          path: skills/07-evidence-gate/reports/
+          retention-days: 90

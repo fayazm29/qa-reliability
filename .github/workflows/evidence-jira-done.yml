@@ -1,0 +1,28 @@
+name: evidence-jira-done
+
+# PR merged = all evidence checks were green (branch protection) -> story to Done in Jira.
+on:
+  pull_request:
+    types: [closed]
+    paths: ["skills/07-evidence-gate/**"]
+
+jobs:
+  done:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: skills/07-evidence-gate
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tell Jira and move the story to Done
+        env:
+          JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          EVENT: merged
+          MESSAGE: "PR merged with evidence signed off (commit ${{ github.event.pull_request.merge_commit_sha }})"
+        run: python3 sentinel/jira_notify.py

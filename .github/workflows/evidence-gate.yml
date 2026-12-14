@@ -33,6 +33,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh api repos/${{ github.repository }}/statuses/${{ github.event.pull_request.head.sha }} -f state=pending -f context=evidence-signoff -f description="Awaiting QA sign-off (/evidence accept or /evidence reject)"
+      - name: Is the current evidence plan approved by QA?
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          HASH=$(cat $(ls evidence/STORY-*.yml | grep -v weak) evidence/mutations.yml | sha256sum | cut -c1-10)
+          APPROVED=$(gh api repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments --paginate --jq '[.[] | select(.body | contains("Evidence plan approved"))] | map(.body) | join("\n")' | grep -c "plan \`$HASH\`" || true)
+          if [ "$APPROVED" -gt 0 ]; then S=success; D="Plan $HASH approved by QA"; else S=pending; D="Plan $HASH awaiting QA (/evidence plan-ok)"; fi
+          gh api repos/${{ github.repository }}/statuses/${{ github.event.pull_request.head.sha }} -f state=$S -f context=evidence-plan -f description="$D"
       - name: Run suites and judge the evidence
         env:
           EVIDENCE_SHA: ${{ github.event.pull_request.head.sha }}

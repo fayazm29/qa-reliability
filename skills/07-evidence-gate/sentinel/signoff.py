@@ -4,7 +4,13 @@ Inputs (env): COMMAND (the comment text), ACTOR (who wrote it), PR_AUTHOR, HEAD_
               CARD (the latest evidence card body posted on the PR).
 Output: writes signoff.json  {state, description, comment}  for the workflow to apply.
 
+Commands:
+  /evidence plan-ok                 QA approves the evidence PLAN (criteria, examples, mutants) early, before the code is done
+  /evidence accept AC-1:ok ...      QA signs off the evidence after re-checking the sample
+  /evidence reject <reason>         QA sends it back
+
 Rules:
+  - accept needs an approved plan whose hash matches the current plan (a changed plan needs re-approval)
   - only people in evidence/signoff-policy.yml approvers may sign off
   - the PR author may not sign off their own PR (unless allow_self_signoff, for solo repos)
   - accept needs an evidence card for THIS commit that says EVIDENCE COMPLETE
@@ -26,15 +32,17 @@ policy = yaml.safe_load((ROOT / "evidence" / "signoff-policy.yml").read_text())
 cmd = os.environ["COMMAND"].strip()
 actor, author, sha = os.environ["ACTOR"], os.environ["PR_AUTHOR"], os.environ["HEAD_SHA"]
 card = os.environ.get("CARD", "")
+plan_hash = os.environ.get("PLAN_HASH", "")
+plan_ok_for_current = bool(plan_hash) and f"plan `{plan_hash}`" in os.environ.get("PLAN_APPROVALS", "")
 now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 
 
-def out(state, description, comment):
-    Path("signoff.json").write_text(json.dumps({"state": state, "description": description[:140], "comment": comment}))
+def out(state, description, comment, context="evidence-signoff"):
+    Path("signoff.json").write_text(json.dumps({"state": state, "description": description[:140], "comment": comment, "context": context}))
     print(state, "-", description)
 
 
-m = re.match(r"/evidence\s+(accept|reject)\b(.*)", cmd, re.S | re.I)
+m = re.match(r"/evidence\s+(accept|reject|plan-ok)\b(.*)", cmd, re.S | re.I)
 if not m:
     out("ignore", "not an /evidence command", "")
     raise SystemExit(0)
@@ -51,6 +59,13 @@ card_for_this_commit = f"@ `{sha[:7]}`" in card
 complete = "EVIDENCE COMPLETE" in card and card_for_this_commit
 sampled = re.findall(r"^- \*\*(AC-\d+)\*\*", card, re.M) if card_for_this_commit else []
 
+if verb == "plan-ok":
+    out("success", f"Plan approved by {actor}", 
+        f"### 📋 Evidence plan approved by @{actor}\n- plan `{plan_hash}` · commit `{sha[:7]}` · {now}\n\n"
+        f"QA agrees these criteria, examples and bug checks are the right proof. If the plan changes, it needs approving again.",
+        context="evidence-plan")
+    raise SystemExit(0)
+
 if verb == "reject":
     reason = rest or "no reason given"
     out("failure", f"Rejected by {actor}: {reason}",
@@ -60,6 +75,11 @@ if verb == "reject":
     raise SystemExit(0)
 
 # accept
+if not plan_ok_for_current:
+    out("failure", "Accept refused: the evidence plan is not approved",
+        f"### ⛔ Accept refused\nThe evidence plan (plan `{plan_hash}`) hasn't been approved, or it changed since it was approved. "
+        f"QA first comments `/evidence plan-ok`, ideally on the draft PR before the code is written.")
+    raise SystemExit(0)
 if not complete:
     why = "the evidence card for this commit is not complete" if card_for_this_commit else "there is no evidence card for this commit yet"
     out("failure", f"Accept refused: {why}",

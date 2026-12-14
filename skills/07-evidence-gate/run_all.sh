@@ -16,11 +16,14 @@ sleep 2
 java -jar "$KARATE_JAR" tests/karate -o reports/karate -f ~html,junit:xml >/dev/null || true
 kill $SERVER
 
-# 3. stamp: which commit and pipeline produced this evidence
+# 3. would the evidence catch a bug? break each rule in a copy of the service and re-run
+python sentinel/mutate.py
+
+# 4. stamp: which commit and pipeline produced this evidence
 SHA=${EVIDENCE_SHA:-$(git rev-parse HEAD 2>/dev/null || echo local)}
 printf '{"sha":"%s","ci":"%s","run_id":"%s"}\n' "$SHA" "${CI:-false}" "${GITHUB_RUN_ID:-local}" > reports/run.json
 
-# 4. judge the evidence, not the code
+# 5. judge the evidence, not the code
 MANIFEST=evidence/STORY-101.yml
 [ "${WEAK:-0}" = "1" ] && MANIFEST=evidence/STORY-101.weak.yml
 python sentinel/evidence_sentinel.py "$MANIFEST"

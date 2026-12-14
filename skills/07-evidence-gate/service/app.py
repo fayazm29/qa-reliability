@@ -19,13 +19,17 @@ APPROVAL_LIMIT = Decimal("500")
 app = FastAPI(title="claims")
 _ids = count(1)
 _claims: dict[int, dict] = {}
+DECISIONS: list[dict] = []  # every rule decision (input -> outcome), read by the test recorder for the examples table
 
 
 def decide_status(amount: Decimal) -> str:
     """Pure rule, unit-tested directly. Over the limit needs approval; at or under is approved."""
     if amount <= 0:
+        DECISIONS.append({"amount": str(amount), "outcome": "rejected"})
         raise ValueError("amount must be positive")
-    return "needs_approval" if amount > APPROVAL_LIMIT else "approved"
+    outcome = "needs_approval" if amount > APPROVAL_LIMIT else "approved"
+    DECISIONS.append({"amount": str(amount), "outcome": outcome})
+    return outcome
 
 
 class ClaimIn(BaseModel):

@@ -58,3 +58,19 @@ jobs:
           else
             gh api -X DELETE "repos/$REPO/issues/$PR/labels/evidence:%20more%20needed" >/dev/null 2>&1 || true
           fi
+      - name: Tell Jira
+        if: always()
+        working-directory: skills/07-evidence-gate
+        env:
+          JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+        run: |
+          [ -f signoff.json ] || exit 0
+          [ "$(jq -r .state signoff.json)" = "ignore" ] && exit 0
+          export PR_TITLE="$(gh api repos/$REPO/pulls/$PR --jq .title)"
+          export PR_BRANCH="$(gh api repos/$REPO/pulls/$PR --jq .head.ref)"
+          export PR_URL="https://github.com/$REPO/pull/$PR"
+          export EVENT=$([ "$(jq -r .context signoff.json)" = "evidence-plan" ] && echo plan || echo signoff)
+          export MESSAGE="$(jq -r .description signoff.json)"
+          python sentinel/jira_notify.py

@@ -31,7 +31,8 @@ jobs:
       - name: New commit, so QA sign-off resets to pending
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api repos/${{ github.repository }}/statuses/${{ github.event.pull_request.head.sha }} -f state=pending -f context=evidence-signoff -f description="Awaiting QA: /evidence accept or /evidence reject"
+        run: |
+          gh api repos/${{ github.repository }}/statuses/${{ github.event.pull_request.head.sha }} -f state=pending -f context=evidence-signoff -f description="Awaiting QA sign-off (/evidence accept or /evidence reject)"
       - name: Run suites and judge the evidence
         env:
           EVIDENCE_SHA: ${{ github.event.pull_request.head.sha }}

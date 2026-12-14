@@ -7,6 +7,7 @@ on:
 permissions:
   contents: read
   pull-requests: write
+  statuses: write
 
 jobs:
   evidence:
@@ -27,9 +28,13 @@ jobs:
           pip install -r requirements.txt
           python -m playwright install --with-deps chromium
           curl -sSL -o karate.jar https://github.com/karatelabs/karate/releases/download/v1.5.1/karate-1.5.1.jar
+      - name: New commit, so QA sign-off resets to pending
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api repos/${{ github.repository }}/statuses/${{ github.event.pull_request.head.sha }} -f state=pending -f context=evidence-signoff -f description="Awaiting QA: /evidence accept or /evidence reject"
       - name: Run suites and judge the evidence
         env:
-          GITHUB_SHA: ${{ github.event.pull_request.head.sha }}
+          EVIDENCE_SHA: ${{ github.event.pull_request.head.sha }}
         run: ./run_all.sh
       - name: Post the evidence card on the PR
         if: always()

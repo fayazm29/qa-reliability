@@ -45,8 +45,21 @@ WEAK=1 ./run_all.sh     # rushed PR -> MORE EVIDENCE NEEDED, exit 1
 - missing contract evidence (AC-4)
 - a screenshot from a laptop (AC-5)
 
+## QA sign-off: accept or reject (the human gate)
+QA writes a PR review comment (Files changed → Review changes → Comment):
+- `/evidence accept AC-1:ok AC-4:ok AC-5:ok` gives a result for every criterion the card sampled. This sets **evidence-signoff = success** on that commit and posts the sign-off record (who, when, commit, sample results). That comment is the audit trail.
+- `/evidence reject <reason>` sets **evidence-signoff = failure**, adds the label `evidence: more needed`, and tells the developer exactly what's missing.
+
+Safety rules (`sentinel/signoff.py`, `evidence/signoff-policy.yml`):
+- only listed approvers can sign off
+- authors can't sign off their own PR in team repos
+- accept is refused unless the card for **this** commit is complete
+- every sampled criterion needs a result, and a `:fail` turns the accept into a reject
+- every new push resets the sign-off to pending
+
+Protect `main` by requiring both `evidence` (the robot gate) and `evidence-signoff` (the human gate).
+
 ## Not built yet (honest status)
-- `/evidence accept` and `/evidence reject` commands that write a sign-off log
 - an LLM relevance judge ("does this test really exercise this AC?") calibrated against human labels
 - trust scores learned from sample results and production escapes
 - one shared ID spine across stories, tests and releases

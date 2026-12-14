@@ -77,8 +77,8 @@ def asserts_something(src: Path, name: str) -> bool:
 
 
 def current_sha() -> str:
-    if os.environ.get("GITHUB_SHA"):
-        return os.environ["GITHUB_SHA"]
+    if os.environ.get("EVIDENCE_SHA"):  # the PR head commit (GITHUB_SHA is the merge commit on PRs)
+        return os.environ["EVIDENCE_SHA"]
     try:
         return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     except Exception:
@@ -118,7 +118,7 @@ def main(manifest_path):
     run = json.loads((REPORTS / "run.json").read_text()) if (REPORTS / "run.json").exists() else {}
     sha = current_sha()
     fresh = run.get("sha") == sha
-    rows, samples, ok_all = [], [], fresh
+    rows, samples, sampled_ids, ok_all = [], [], [], fresh
     for crit in manifest["criteria"]:
         items = crit.get("evidence") or []
         checks = [(it, *check_item(it, results)) for it in items]
@@ -135,6 +135,7 @@ def main(manifest_path):
         quality = "strong" if len(kinds) >= 2 else "amber"
         chosen, why, depth = sample(crit, quality, policy, sha)
         if chosen:
+            sampled_ids.append(crit["id"])
             samples.append(f"- **{crit['id']}** ({crit.get('tier')}, {why}): {depth}")
         rows.append(f"| {crit['id']} | {crit.get('tier')} | {', '.join(kinds) or '-'} | {len(good)}/{len(items)} | {quality} | {verdict}{' - ' + note if note else ''} |")
 
@@ -151,7 +152,9 @@ def main(manifest_path):
         "### QA sample (re-check these; trust the rest of the evidence)",
         *(samples or ["- none drawn this run (floor still applies on the next commit)"]),
         "",
-        "QA decision: comment `/evidence accept` or `/evidence reject <reason>`.",
+        "QA decision (as a PR review comment): `/evidence accept "
+        + " ".join(f"{a}:ok" for a in sampled_ids)
+        + "` (mark any that didn't hold as `:fail`) or `/evidence reject <reason>`.",
     ]
     (REPORTS / "evidence-card.md").write_text("\n".join(card) + "\n")
     print("\n".join(card))

@@ -1,0 +1,55 @@
+name: evidence-signoff
+
+# QA writes `/evidence accept ...` or `/evidence reject ...`
+#   - as a PR review comment (Files changed -> Review changes -> Comment): works on any PR
+#   - or as a normal PR comment: works once this workflow is on the default branch
+on:
+  pull_request_review:
+    types: [submitted]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  statuses: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  signoff:
+    if: >-
+      (github.event_name == 'pull_request_review' && startsWith(github.event.review.body, '/evidence')) ||
+      (github.event_name == 'issue_comment' && github.event.issue.pull_request && startsWith(github.event.comment.body, '/evidence'))
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number || github.event.issue.number }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Decide
+        working-directory: skills/07-evidence-gate
+        env:
+          COMMAND: ${{ github.event.review.body || github.event.comment.body }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          pip install -q pyyaml
+          export HEAD_SHA=$(gh api repos/$REPO/pulls/$PR --jq .head.sha)
+          export PR_AUTHOR=$(gh api repos/$REPO/pulls/$PR --jq .user.login)
+          export CARD="$(gh api repos/$REPO/issues/$PR/comments --paginate --jq '[.[] | select(.body | startswith("## Evidence card"))] | last | .body // ""')"
+          echo "HEAD_SHA=$HEAD_SHA" >> $GITHUB_ENV
+          python sentinel/signoff.py
+      - name: Apply sign-off status and record it
+        working-directory: skills/07-evidence-gate
+        run: |
+          STATE=$(jq -r .state signoff.json)
+          [ "$STATE" = "ignore" ] && { jq -r .comment signoff.json | grep -q . && gh pr comment $PR --repo $REPO --body "$(jq -r .comment signoff.json)"; exit 0; }
+          gh api repos/$REPO/statuses/$HEAD_SHA -f state="$STATE" -f context=evidence-signoff -f description="$(jq -r .description signoff.json)"
+          gh pr comment $PR --repo $REPO --body "$(jq -r .comment signoff.json)"
+          if [ "$STATE" = "failure" ]; then
+            gh api repos/$REPO/issues/$PR/labels -f "labels[]=evidence: more needed" >/dev/null || true
+          else
+            gh api -X DELETE "repos/$REPO/issues/$PR/labels/evidence:%20more%20needed" >/dev/null 2>&1 || true
+          fi

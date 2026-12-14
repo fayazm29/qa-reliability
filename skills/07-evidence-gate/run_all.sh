@@ -17,7 +17,7 @@ java -jar "$KARATE_JAR" tests/karate -o reports/karate -f ~html,junit:xml >/dev/
 kill $SERVER
 
 # 3. stamp: which commit and pipeline produced this evidence
-SHA=${GITHUB_SHA:-$(git rev-parse HEAD 2>/dev/null || echo local)}
+SHA=${EVIDENCE_SHA:-$(git rev-parse HEAD 2>/dev/null || echo local)}
 printf '{"sha":"%s","ci":"%s","run_id":"%s"}\n' "$SHA" "${CI:-false}" "${GITHUB_RUN_ID:-local}" > reports/run.json
 
 # 4. judge the evidence, not the code

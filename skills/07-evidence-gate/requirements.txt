@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+httpx
+pytest
+pyyaml
+pact-python>=3
+playwright

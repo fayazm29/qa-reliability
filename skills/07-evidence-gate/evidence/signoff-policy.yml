@@ -1,0 +1,6 @@
+# Who may sign off evidence, and the self-sign-off rule.
+approvers:
+  - fayazm29
+# Solo demo repo: the maintainer is both author and QA. In a team repo set this to false,
+# so a developer can never sign off their own PR.
+allow_self_signoff: true

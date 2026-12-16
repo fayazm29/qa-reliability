@@ -41,3 +41,8 @@ def test_exactly_500_shows_approved(page):  # AC-2
 def test_over_limit_shows_sent_for_approval(page):  # AC-5
     submit(page, "650")
     expect(page.get_by_role("status")).to_have_text("Sent for manager approval")
+
+
+def test_zero_shows_rejected_message(page):  # AC-5
+    submit(page, "0")
+    expect(page.get_by_role("status")).to_have_text("Rejected: amount must be positive")

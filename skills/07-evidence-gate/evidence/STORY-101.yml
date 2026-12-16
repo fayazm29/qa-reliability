@@ -30,9 +30,12 @@ criteria:
     tier: high
     evidence:
       - {kind: contract, ref: "tests/contract/test_claims_pact.py::test_consumer_expects_claim_shape"}
+      - {kind: contract, ref: "tests/contract/test_claims_pact.py::test_consumer_expects_exactly_500_approved_shape"}
+      - {kind: contract, ref: "tests/contract/test_claims_pact.py::test_consumer_expects_zero_rejected_shape"}
       - {kind: contract, ref: "tests/contract/test_claims_pact.py::test_provider_honours_pact"}
   - id: AC-5
     text: A user can submit a claim from the form and see its status
     tier: high
     evidence:
       - {kind: e2e,      ref: "tests/e2e/test_claim_form.py::test_over_limit_shows_sent_for_approval"}
+      - {kind: e2e,      ref: "tests/e2e/test_claim_form.py::test_zero_shows_rejected_message"}
